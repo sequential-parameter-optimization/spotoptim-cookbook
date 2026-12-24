@@ -1,70 +1,33 @@
 # spotoptim-cookbook
 
-[![CI Pytest](https://github.com/sequential-parameter-optimization/spotoptim-cookbook/actions/workflows/ci-pytest.yml/badge.svg)](https://github.com/sequential-parameter-optimization/spotoptim-cookbook/actions/workflows/ci-pytest.yml)
-[![GitHub Pages](https://img.shields.io/website?url=https%3A%2F%2Fsequential-parameter-optimization.github.io%2Fspotoptim-cookbook%2F&label=GitHub%20Pages)](https://sequential-parameter-optimization.github.io/spotoptim-cookbook/)
+[![GitHub Pages](https://img.shields.io/badge/docs-online-brightgreen)](https://sequential-parameter-optimization.github.io/spotoptim-cookbook/)
 
-Optimization cookbook.
+Sequential Parameter Optimization Cookbook — tutorials and worked examples for [`spotoptim`](https://github.com/sequential-parameter-optimization/spotoptim).
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the complete contributor workflow (uv setup, local Quarto render, testing, and PR process).
+Live book: <https://sequential-parameter-optimization.github.io/spotoptim-cookbook/>
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the full local development and publishing workflow.
 
-## Upgrading to the Recent spotoptim Version
-
-```bash
-uv lock --upgrade-package spotoptim   # relocks spotoptim to the recent ver, e.g. from 2.1.0 to 2.1.2
-uv sync                               # installs it into .venv
-```
-
-
-## Workflow
-
-* Work on `develop` and open pull requests to `main` for publication.
-* CI (`ci-pytest.yml`) runs only `pytest` on pushes to `develop`, pushes to `main`, and pull requests. A guard step (`scripts/check_no_quarto_in_ci.py`) fails the build if any workflow ever tries to render or install Quarto, so rendering stays local-only.
-* Quarto rendering is performed locally on `develop` with `./scripts/render.sh`, which renders the book and writes the render stamp `docs/.render-stamp`.
-* A push is allowed only when the committed `docs/` matches a successful local render. A pre-push hook (`render-stamp-check`) verifies the stamp and blocks the push if `docs/` is stale. Install it once per clone with `uv run pre-commit install --hook-type pre-push`.
-* GitHub Pages deployment (`deploy-pages.yml`) runs only after successful CI on `main` and publishes the committed `docs/` folder. GitHub never renders the book; it only serves the committed output.
-* GitHub Release publishing (`publish-release.yml`) runs after successful Pages deployment on `main` (or manually via workflow dispatch).
-* No personal access token is required for this setup; the workflow uses GitHub’s built-in `GITHUB_TOKEN`.
-
-Release tags use the `pages-<sha12>` format to keep each release directly traceable to the exact commit that was deployed to GitHub Pages.
-
-### Publish flow (contributors)
-
-1. Update notebooks/qmd files on `develop`.
-2. Render locally: `./scripts/render.sh` (renders the book and updates `docs/.render-stamp`).
-3. Commit both source changes and the updated `docs/` output, including `docs/.render-stamp`.
-4. Open and merge a pull request into `main`.
-5. GitHub Actions runs `ci-pytest.yml` and then `deploy-pages.yml` publishes Pages from `docs/`.
-6. After Pages deployment succeeds, `publish-release.yml` creates or updates a GitHub Release for that published commit.
-
-## Local development (uv)
-
-### Prerequisites
+## Prerequisites
 
 - Python 3.13+
 - [uv](https://docs.astral.sh/uv/)
-- [Quarto CLI](https://quarto.org/docs/get-started/)
+- [Quarto CLI](https://quarto.org/docs/get-started/) (`1.11.9` recorded in `Makefile`)
+- SSH push access to `git@github.com:sequential-parameter-optimization/spotoptim-cookbook.git`
 
-### Setup
+## Workflow
 
-```bash
-uv sync --group dev
-uv run pre-commit install --hook-type pre-push   # one-time: install the render gate
-```
-
-The second command installs the pre-push hook that enforces the render gate. It is required once per clone; without it a stale `docs/` could be pushed.
-
-### Run tests
+There is no CI — the `Makefile` at the repository root is the entire build and publish pipeline (matching `spotoptim`, `spotforecast2`, and `spotforecast2-safe`).
 
 ```bash
-uv run pytest
+make sync               # install/refresh the uv environment
+make doc                # render the book (HTML + PDF) into _site/
+make doc-preview        # live preview while editing
+make publish-site       # push already-rendered _site/ to gh-pages (DRY_RUN=1 to preview)
+make doc-publish        # render + push _site/ to gh-pages in one step
+make freeze-commit      # commit and push _freeze/ cache updates on main
+make upgrade-spotoptim  # upgrade spotoptim in uv.lock and sync .venv
+make help               # list all targets
 ```
 
-### Render and preview the book
-
-```bash
-./scripts/render.sh   # render the whole book and update docs/.render-stamp
-quarto preview        # live preview while editing (no stamp)
-```
-
-The rendered site is written to `docs/` as configured in `_quarto.yml`. Always render with `./scripts/render.sh` rather than a bare `quarto render`, so the render stamp stays in sync and the pre-push gate lets the push through.
+Rendered output lives in gitignored `_site/` and is published locally to the `gh-pages` branch without GitHub Actions. `_quarto.yml` uses `execute: freeze: auto` so subsequent renders only re-execute chapters whose source changed; commit `_freeze/` updates with `make freeze-commit`.
