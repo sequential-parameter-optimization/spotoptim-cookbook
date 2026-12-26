@@ -1,0 +1,1926 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.10">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>5&nbsp; Benchmarking SpotOptim with Sklearn Kriging (Matern Kernel) on 6D Rosenbrock and 10D Michalewicz Functions – Sequential Parameter Optimization Cookbook</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./success_rate.html" rel="next">
+<link href="./awwe_optimization.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-91c0fcef72f81be3b23df22d7e67880b.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+<meta name="twitter:title" content="5&nbsp; Benchmarking SpotOptim with Sklearn Kriging (Matern Kernel) on 6D Rosenbrock and 10D Michalewicz Functions – Sequential Parameter Optimization Cookbook">
+<meta name="twitter:description" content="">
+<meta name="twitter:image" content="019_spotoptim_sk_matern_files/figure-html/cell-7-output-1.png">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+
+<body class="nav-sidebar docked quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav" aria-label="Toolbar">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./spotoptim_intro.html">Sequential Parameter Optimization Toolbox (SPOT)</a></li><li class="breadcrumb-item"><a href="./019_spotoptim_sk_matern.html"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Benchmarking SpotOptim with Sklearn Kriging (Matern Kernel) on 6D Rosenbrock and 10D Michalewicz Functions</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto" aria-label="Site">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Sequential Parameter Optimization Cookbook</a> 
+        <div class="sidebar-tools-main tools-wide">
+    <a href="https://github.com/sequential-parameter-optimization/spotoptim-cookbook" title="Source Code" class="quarto-navigation-tool px-1" aria-label="Source Code"><i class="bi bi-github"></i></a>
+    <a href="./Sequential-Parameter-Optimization-Cookbook.pdf" title="Download PDF" class="quarto-navigation-tool px-1" aria-label="Download PDF"><i class="bi bi-file-pdf"></i></a>
+    <div class="dropdown">
+      <a href="" title="Share" id="quarto-navigation-tool-dropdown-0" class="quarto-navigation-tool dropdown-toggle px-1" data-bs-toggle="dropdown" aria-expanded="false" role="link" aria-label="Share"><i class="bi bi-share"></i></a>
+      <ul class="dropdown-menu" aria-labelledby="quarto-navigation-tool-dropdown-0">
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="https://twitter.com/intent/tweet?url=|url|">
+              <i class="bi bi-twitter pe-1"></i>
+            Twitter
+            </a>
+          </li>
+          <li>
+            <a class="dropdown-item sidebar-tools-main-item" href="https://www.linkedin.com/sharing/share-offsite/?url=|url|">
+              <i class="bi bi-linkedin pe-1"></i>
+            LinkedIn
+            </a>
+          </li>
+      </ul>
+    </div>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">Sequential Parameter Optimization Toolbox (SPOT)</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./spotoptim_intro.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Introduction to SpotOptim</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./spotoptim_api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">SpotOptim API Reference</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./spotoptim_examples.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">SpotOptim Internal Methods Examples</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./awwe_optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Optimizing the Aircraft Wing Weight Example</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./019_spotoptim_sk_matern.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Benchmarking SpotOptim with Sklearn Kriging (Matern Kernel) on 6D Rosenbrock and 10D Michalewicz Functions</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./success_rate.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Success Rate Tracking in SpotOptim</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./spotoptim_parallel.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Parallel Evaluation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./spotoptim_restart.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Restart Mechanism in SpotOptim</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">Variables and Hyperparameters</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./var_type.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Variable Type (var_type) Implementation in SpotOptim</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./factor_variables.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Factor Variables for Categorical Hyperparameters</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./transformations.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Variable Transformations for Search Space Scaling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-3-label">Visualization</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./plot_surrogate.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Surrogate Model Visualization</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./tensorboard.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">13</span>&nbsp; <span class="chapter-title">TensorBoard Logging in SpotOptim</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-4-label">Saving and Loading Models</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./save_load.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">14</span>&nbsp; <span class="chapter-title">Save and Load in SpotOptim</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./reproducibility.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">15</span>&nbsp; <span class="chapter-title">Reproducibility in SpotOptim</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-5-label">Surrogate Handling</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./surrogate_selection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">16</span>&nbsp; <span class="chapter-title">Surrogate Model Selection in SpotOptim</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./acquisition_failure.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">17</span>&nbsp; <span class="chapter-title">Acquisition Failure Handling in SpotOptim</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./point_selection.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">18</span>&nbsp; <span class="chapter-title">Point Selection Implementation in SpotOptim</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-6-label">Optimization on the Surrogate</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./acquisition_optimization.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">19</span>&nbsp; <span class="chapter-title">Optimization on the Surrogate</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" aria-controls="quarto-sidebar-section-7" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-7-label">Kriging</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-7" aria-labelledby="quarto-sidebar-section-7-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./kriging.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">20</span>&nbsp; <span class="chapter-title">Kriging Surrogate Integration</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./kriging_surrogate.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">21</span>&nbsp; <span class="chapter-title">Kriging Surrogate Models in SpotOptim</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./kriging_forrester.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">22</span>&nbsp; <span class="chapter-title">Kriging in SpotOptim: The Forrester Implementation</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./kriging_nystroem.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">23</span>&nbsp; <span class="chapter-title">Nystroem Kernel Approximation</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" aria-controls="quarto-sidebar-section-8" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-8-label">Multiobjective Optimization</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-8" aria-labelledby="quarto-sidebar-section-8-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./multiobjective.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">24</span>&nbsp; <span class="chapter-title">Multi-Objective Optimization Support in SpotOptim</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-9" aria-controls="quarto-sidebar-section-9" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-9-label">Hyperparameter Tuning</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-9" aria-labelledby="quarto-sidebar-section-9-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./torch_objective.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">25</span>&nbsp; <span class="chapter-title">The TorchObjective Class for Hyperparameter Tuning</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./mlp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">26</span>&nbsp; <span class="chapter-title">The MLP Class</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./pinns_1.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">27</span>&nbsp; <span class="chapter-title">Physics-Informed Neural Networks (PINNs) Demo 1</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./pinns_2_hyperparameter_tuning.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">28</span>&nbsp; <span class="chapter-title">Hyperparameter Tuning for Physics-Informed Neural Networks</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./learning_rate_mapping.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">29</span>&nbsp; <span class="chapter-title">Learning Rate Mapping for Unified Optimizer Interface</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./020_scaling.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">30</span>&nbsp; <span class="chapter-title">SpotOptim Scaling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-10" aria-controls="quarto-sidebar-section-10" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-10-label">Data Sets</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-10" aria-labelledby="quarto-sidebar-section-10-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./diabetes_dataset.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">31</span>&nbsp; <span class="chapter-title">Diabetes Dataset Utilities</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-11" aria-controls="quarto-sidebar-section-11" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-11-label">Details About SPOT</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-11" aria-labelledby="quarto-sidebar-section-11-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./spot_step_by_step.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">32</span>&nbsp; <span class="chapter-title">SpotOptim Step-by-Step Optimization Process</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./spotoptim_explained.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">33</span>&nbsp; <span class="chapter-title">SpotOptim Execution Flow</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-12" aria-controls="quarto-sidebar-section-12" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-12-label">Optimization</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-12" aria-labelledby="quarto-sidebar-section-12-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./002_awwe.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">34</span>&nbsp; <span class="chapter-title">Aircraft Wing Weight Example</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-13" aria-controls="quarto-sidebar-section-13" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-13-label">Numerical Methods</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-13" aria-labelledby="quarto-sidebar-section-13-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./001_surrogate.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">35</span>&nbsp; <span class="chapter-title">Simulation and Surrogate Modeling</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./001_sampling.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">36</span>&nbsp; <span class="chapter-title">Sampling Plans</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./006_constructing_surrogate.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">37</span>&nbsp; <span class="chapter-title">Constructing a Surrogate</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./005_num_rsm.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">38</span>&nbsp; <span class="chapter-title">Response Surface Methods</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./006_num_poly.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">39</span>&nbsp; <span class="chapter-title">Polynomial Models</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./006_num_rbf.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">40</span>&nbsp; <span class="chapter-title">Radial Basis Function Models</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./006_num_gp.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">41</span>&nbsp; <span class="chapter-title">Kriging (Gaussian Process Regression)</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./006_matrices.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">42</span>&nbsp; <span class="chapter-title">Matrices</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./006_infill.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">43</span>&nbsp; <span class="chapter-title">Infill Criteria</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./007_challenge.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">44</span>&nbsp; <span class="chapter-title">Remote Optimization Challenge: A Benchmarking Study</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-14" aria-controls="quarto-sidebar-section-14" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-14-label">Data-Driven Modeling and Optimization</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-14" aria-labelledby="quarto-sidebar-section-14-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./100_ddmo_eda.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">45</span>&nbsp; <span class="chapter-title">Basic Statistics and Data Analysis</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./100_ddmo_testing.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">46</span>&nbsp; <span class="chapter-title">Hypothesis Testing</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./100_ddmo_pca.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">47</span>&nbsp; <span class="chapter-title">Addressing Multicollinearity: Principle Component Analysis (PCA) and Factor Analysis (FA)</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./100_ddmo_regression.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">48</span>&nbsp; <span class="chapter-title">Regression</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./100_ddmo_classification.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">49</span>&nbsp; <span class="chapter-title">Classification</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./100_ddmo_clustering.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">50</span>&nbsp; <span class="chapter-title">Clustering</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-15" aria-controls="quarto-sidebar-section-15" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-15-label">Appendix</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+      </div>
+      <ul id="quarto-sidebar-section-15" aria-labelledby="quarto-sidebar-section-15-label" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./a_04_gp_background.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">51</span>&nbsp; <span class="chapter-title">Gaussian Processes—Some Background Information</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">References</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#spotoptim-with-sklearn-kriging-in-6-dimensions-rosenbrock-function" id="toc-spotoptim-with-sklearn-kriging-in-6-dimensions-rosenbrock-function" class="nav-link active" data-scroll-target="#spotoptim-with-sklearn-kriging-in-6-dimensions-rosenbrock-function"><span class="header-section-number">5.1</span> SpotOptim with Sklearn Kriging in 6 Dimensions: Rosenbrock Function</a>
+  <ul class="collapse">
+  <li><a href="#define-the-6d-rosenbrock-function" id="toc-define-the-6d-rosenbrock-function" class="nav-link" data-scroll-target="#define-the-6d-rosenbrock-function"><span class="header-section-number">5.1.1</span> Define the 6D Rosenbrock Function</a></li>
+  <li><a href="#set-up-spotoptim-parameters" id="toc-set-up-spotoptim-parameters" class="nav-link" data-scroll-target="#set-up-spotoptim-parameters"><span class="header-section-number">5.1.2</span> Set up SpotOptim Parameters</a></li>
+  <li><a href="#sklearn-gaussian-process-regressor-as-surrogate" id="toc-sklearn-gaussian-process-regressor-as-surrogate" class="nav-link" data-scroll-target="#sklearn-gaussian-process-regressor-as-surrogate"><span class="header-section-number">5.1.3</span> Sklearn Gaussian Process Regressor as Surrogate</a></li>
+  <li><a href="#visualize-optimization-progress" id="toc-visualize-optimization-progress" class="nav-link" data-scroll-target="#visualize-optimization-progress"><span class="header-section-number">5.1.4</span> Visualize Optimization Progress</a></li>
+  <li><a href="#evaluation-of-multiple-repeats" id="toc-evaluation-of-multiple-repeats" class="nav-link" data-scroll-target="#evaluation-of-multiple-repeats"><span class="header-section-number">5.1.5</span> Evaluation of Multiple Repeats</a></li>
+  </ul></li>
+  <li><a href="#spotoptim-with-sklearn-kriging-in-10-dimensions-michalewicz-function" id="toc-spotoptim-with-sklearn-kriging-in-10-dimensions-michalewicz-function" class="nav-link" data-scroll-target="#spotoptim-with-sklearn-kriging-in-10-dimensions-michalewicz-function"><span class="header-section-number">5.2</span> SpotOptim with Sklearn Kriging in 10 Dimensions: Michalewicz Function</a>
+  <ul class="collapse">
+  <li><a href="#define-the-10d-michalewicz-function" id="toc-define-the-10d-michalewicz-function" class="nav-link" data-scroll-target="#define-the-10d-michalewicz-function"><span class="header-section-number">5.2.1</span> Define the 10D Michalewicz Function</a></li>
+  <li><a href="#set-up-spotoptim-parameters-1" id="toc-set-up-spotoptim-parameters-1" class="nav-link" data-scroll-target="#set-up-spotoptim-parameters-1"><span class="header-section-number">5.2.2</span> Set up SpotOptim Parameters</a></li>
+  <li><a href="#sklearn-gaussian-process-regressor-as-surrogate-1" id="toc-sklearn-gaussian-process-regressor-as-surrogate-1" class="nav-link" data-scroll-target="#sklearn-gaussian-process-regressor-as-surrogate-1"><span class="header-section-number">5.2.3</span> Sklearn Gaussian Process Regressor as Surrogate</a></li>
+  <li><a href="#visualize-optimization-progress-1" id="toc-visualize-optimization-progress-1" class="nav-link" data-scroll-target="#visualize-optimization-progress-1"><span class="header-section-number">5.2.4</span> Visualize Optimization Progress</a></li>
+  <li><a href="#evaluation-of-multiple-repeats-1" id="toc-evaluation-of-multiple-repeats-1" class="nav-link" data-scroll-target="#evaluation-of-multiple-repeats-1"><span class="header-section-number">5.2.5</span> Evaluation of Multiple Repeats</a></li>
+  </ul></li>
+  <li><a href="#comparison-spotoptim-vs-spotpython" id="toc-comparison-spotoptim-vs-spotpython" class="nav-link" data-scroll-target="#comparison-spotoptim-vs-spotpython"><span class="header-section-number">5.3</span> Comparison: SpotOptim vs SpotPython</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary"><span class="header-section-number">5.4</span> Summary</a></li>
+  <li><a href="#jupyter-notebook" id="toc-jupyter-notebook" class="nav-link" data-scroll-target="#jupyter-notebook"><span class="header-section-number">5.5</span> Jupyter Notebook</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./spotoptim_intro.html">Sequential Parameter Optimization Toolbox (SPOT)</a></li><li class="breadcrumb-item"><a href="./019_spotoptim_sk_matern.html"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Benchmarking SpotOptim with Sklearn Kriging (Matern Kernel) on 6D Rosenbrock and 10D Michalewicz Functions</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Benchmarking SpotOptim with Sklearn Kriging (Matern Kernel) on 6D Rosenbrock and 10D Michalewicz Functions</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>These test functions were used during the Dagstuhl Seminar 25451 Bayesian Optimisation (Nov 02 – Nov 07, 2025), see <a href="https://www.dagstuhl.de/25451">here</a>.</p>
+<p>This notebook demonstrates the use of <code>SpotOptim</code> with sklearn’s Gaussian Process Regressor as a surrogate model.</p>
+</div>
+</div>
+<section id="spotoptim-with-sklearn-kriging-in-6-dimensions-rosenbrock-function" class="level2" data-number="5.1">
+<h2 data-number="5.1" class="anchored" data-anchor-id="spotoptim-with-sklearn-kriging-in-6-dimensions-rosenbrock-function"><span class="header-section-number">5.1</span> SpotOptim with Sklearn Kriging in 6 Dimensions: Rosenbrock Function</h2>
+<p>This section demonstrates how to use the <code>SpotOptim</code> class with sklearn’s Gaussian Process Regressor (using Matern kernel) as a surrogate on the 6-dimensional Rosenbrock function. We use a maximum of 100 function evaluations.</p>
+<div id="fae8ec8e" class="cell" data-execution_count="1">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> warnings</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>warnings.filterwarnings(<span class="st">"ignore"</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> json</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> spotoptim <span class="im">import</span> SpotOptim</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> spotoptim.function <span class="im">import</span> rosenbrock</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="define-the-6d-rosenbrock-function" class="level3" data-number="5.1.1">
+<h3 data-number="5.1.1" class="anchored" data-anchor-id="define-the-6d-rosenbrock-function"><span class="header-section-number">5.1.1</span> Define the 6D Rosenbrock Function</h3>
+<div id="e82d03d3" class="cell" data-execution_count="2">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>dim <span class="op">=</span> <span class="dv">6</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>lower <span class="op">=</span> np.full(dim, <span class="op">-</span><span class="fl">2.0</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>upper <span class="op">=</span> np.full(dim, <span class="fl">2.0</span>)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>bounds <span class="op">=</span> <span class="bu">list</span>(<span class="bu">zip</span>(lower, upper))</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>fun <span class="op">=</span> rosenbrock</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>max_iter <span class="op">=</span> <span class="dv">100</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="set-up-spotoptim-parameters" class="level3" data-number="5.1.2">
+<h3 data-number="5.1.2" class="anchored" data-anchor-id="set-up-spotoptim-parameters"><span class="header-section-number">5.1.2</span> Set up SpotOptim Parameters</h3>
+<div id="0f52fb1d" class="cell" data-execution_count="3">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>n_initial <span class="op">=</span> dim</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>seed <span class="op">=</span> <span class="dv">321</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="sklearn-gaussian-process-regressor-as-surrogate" class="level3" data-number="5.1.3">
+<h3 data-number="5.1.3" class="anchored" data-anchor-id="sklearn-gaussian-process-regressor-as-surrogate"><span class="header-section-number">5.1.3</span> Sklearn Gaussian Process Regressor as Surrogate</h3>
+<div id="kriging-matern-6d-rosen_run" class="cell" data-execution_count="4">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.gaussian_process <span class="im">import</span> GaussianProcessRegressor</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.gaussian_process.kernels <span class="im">import</span> Matern, ConstantKernel</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Use a Matern kernel instead of the standard RBF kernel</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>kernel <span class="op">=</span> ConstantKernel(<span class="fl">1.0</span>, (<span class="fl">1e-2</span>, <span class="fl">1e12</span>)) <span class="op">*</span> Matern(</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    length_scale<span class="op">=</span><span class="fl">1.0</span>, </span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    length_scale_bounds<span class="op">=</span>(<span class="fl">1e-4</span>, <span class="fl">1e2</span>), </span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    nu<span class="op">=</span><span class="fl">2.5</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>surrogate <span class="op">=</span> GaussianProcessRegressor(kernel<span class="op">=</span>kernel, n_restarts_optimizer<span class="op">=</span><span class="dv">100</span>)</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a><span class="co"># Create SpotOptim instance with sklearn surrogate</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>opt_rosen <span class="op">=</span> SpotOptim(</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>    fun<span class="op">=</span>fun,</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>    bounds<span class="op">=</span>bounds,</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>    n_initial<span class="op">=</span>n_initial,</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>    max_iter<span class="op">=</span>max_iter,</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>    surrogate<span class="op">=</span>surrogate,</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>    seed<span class="op">=</span>seed,</span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>    verbose<span class="op">=</span><span class="dv">1</span></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a><span class="co"># Run optimization</span></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>result_rosen <span class="op">=</span> opt_rosen.optimize()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>TensorBoard logging disabled
+Initial best: f(x) = 783.489838
+Iter 1 | Best: 783.489838 | Curr: 2941.930042 | Rate: 0.00 | Evals: 7.0%
+Iter 2 | Best: 783.489838 | Curr: 8421.000000 | Rate: 0.00 | Evals: 8.0%
+Iter 3 | Best: 783.489838 | Curr: 1944.404445 | Rate: 0.00 | Evals: 9.0%
+Iter 4 | Best: 783.489838 | Curr: 1654.277451 | Rate: 0.00 | Evals: 10.0%
+Iter 5 | Best: 117.869196 | Rate: 0.20 | Evals: 11.0%
+Iter 6 | Best: 85.222268 | Rate: 0.33 | Evals: 12.0%
+Iter 7 | Best: 61.531770 | Rate: 0.43 | Evals: 13.0%
+Iter 8 | Best: 61.531770 | Curr: 63.503227 | Rate: 0.38 | Evals: 14.0%
+Iter 9 | Best: 52.554093 | Rate: 0.44 | Evals: 15.0%
+Iter 10 | Best: 46.042631 | Rate: 0.50 | Evals: 16.0%
+Iter 11 | Best: 42.435012 | Rate: 0.55 | Evals: 17.0%
+Iter 12 | Best: 42.435012 | Curr: 42.493861 | Rate: 0.50 | Evals: 18.0%
+Iter 13 | Best: 40.690530 | Rate: 0.54 | Evals: 19.0%
+Iter 14 | Best: 40.690530 | Curr: 40.721119 | Rate: 0.50 | Evals: 20.0%
+Iter 15 | Best: 38.248374 | Rate: 0.53 | Evals: 21.0%
+Iter 16 | Best: 38.248374 | Curr: 83.545318 | Rate: 0.50 | Evals: 22.0%
+Iter 17 | Best: 25.633597 | Rate: 0.53 | Evals: 23.0%
+Iter 18 | Best: 22.829288 | Rate: 0.56 | Evals: 24.0%
+Iter 19 | Best: 21.173103 | Rate: 0.58 | Evals: 25.0%
+Iter 20 | Best: 19.159174 | Rate: 0.60 | Evals: 26.0%
+Iter 21 | Best: 16.453329 | Rate: 0.62 | Evals: 27.0%
+Iter 22 | Best: 16.453329 | Curr: 16.486129 | Rate: 0.59 | Evals: 28.0%
+Iter 23 | Best: 16.069485 | Rate: 0.61 | Evals: 29.0%
+Iter 24 | Best: 13.416452 | Rate: 0.62 | Evals: 30.0%
+Iter 25 | Best: 13.197358 | Rate: 0.64 | Evals: 31.0%
+Iter 26 | Best: 10.990453 | Rate: 0.65 | Evals: 32.0%
+Iter 27 | Best: 9.395567 | Rate: 0.67 | Evals: 33.0%
+Iter 28 | Best: 6.807592 | Rate: 0.68 | Evals: 34.0%
+Iter 29 | Best: 6.807592 | Curr: 7.174969 | Rate: 0.66 | Evals: 35.0%
+Iter 30 | Best: 6.056502 | Rate: 0.67 | Evals: 36.0%
+Iter 31 | Best: 5.923850 | Rate: 0.68 | Evals: 37.0%
+Iter 32 | Best: 5.847398 | Rate: 0.69 | Evals: 38.0%
+Iter 33 | Best: 5.847398 | Curr: 5.881544 | Rate: 0.67 | Evals: 39.0%
+Iter 34 | Best: 5.657375 | Rate: 0.68 | Evals: 40.0%
+Iter 35 | Best: 5.309238 | Rate: 0.69 | Evals: 41.0%
+Iter 36 | Best: 5.268698 | Rate: 0.69 | Evals: 42.0%
+Iter 37 | Best: 5.140954 | Rate: 0.70 | Evals: 43.0%
+Iter 38 | Best: 4.958588 | Rate: 0.71 | Evals: 44.0%
+Iter 39 | Best: 4.926015 | Rate: 0.72 | Evals: 45.0%
+Iter 40 | Best: 4.926015 | Curr: 4.943337 | Rate: 0.70 | Evals: 46.0%
+Iter 41 | Best: 4.885253 | Rate: 0.71 | Evals: 47.0%
+Iter 42 | Best: 4.810985 | Rate: 0.71 | Evals: 48.0%
+Iter 43 | Best: 4.607756 | Rate: 0.72 | Evals: 49.0%
+Iter 44 | Best: 4.529472 | Rate: 0.73 | Evals: 50.0%
+Iter 45 | Best: 4.439773 | Rate: 0.73 | Evals: 51.0%
+Iter 46 | Best: 4.383023 | Rate: 0.74 | Evals: 52.0%
+Iter 47 | Best: 4.383023 | Curr: 4.413104 | Rate: 0.72 | Evals: 53.0%
+Iter 48 | Best: 4.352151 | Rate: 0.73 | Evals: 54.0%
+Iter 49 | Best: 4.352151 | Curr: 4.361515 | Rate: 0.71 | Evals: 55.0%
+Iter 50 | Best: 4.274633 | Rate: 0.72 | Evals: 56.0%
+Iter 51 | Best: 4.066356 | Rate: 0.73 | Evals: 57.0%
+Iter 52 | Best: 4.066356 | Curr: 4.070280 | Rate: 0.71 | Evals: 58.0%
+Iter 53 | Best: 4.042185 | Rate: 0.72 | Evals: 59.0%
+Iter 54 | Best: 4.042185 | Curr: 4.066555 | Rate: 0.70 | Evals: 60.0%
+Iter 55 | Best: 4.035292 | Rate: 0.71 | Evals: 61.0%
+Iter 56 | Best: 4.020523 | Rate: 0.71 | Evals: 62.0%
+Iter 57 | Best: 4.020523 | Curr: 4.022247 | Rate: 0.70 | Evals: 63.0%
+Iter 58 | Best: 4.020523 | Curr: 4.032639 | Rate: 0.69 | Evals: 64.0%
+Iter 59 | Best: 3.998297 | Rate: 0.69 | Evals: 65.0%
+Iter 60 | Best: 3.955409 | Rate: 0.70 | Evals: 66.0%
+Iter 61 | Best: 3.955409 | Curr: 3.985831 | Rate: 0.69 | Evals: 67.0%
+Optimizer candidate 1/3 was duplicate/invalid.
+Iter 62 | Best: 3.936906 | Rate: 0.69 | Evals: 68.0%
+Iter 63 | Best: 3.917257 | Rate: 0.70 | Evals: 69.0%
+Iter 64 | Best: 3.832945 | Rate: 0.70 | Evals: 70.0%
+Iter 65 | Best: 3.737995 | Rate: 0.71 | Evals: 71.0%
+Iter 66 | Best: 3.732943 | Rate: 0.71 | Evals: 72.0%
+Iter 67 | Best: 3.698151 | Rate: 0.72 | Evals: 73.0%
+Iter 68 | Best: 3.542894 | Rate: 0.72 | Evals: 74.0%
+Iter 69 | Best: 3.466792 | Rate: 0.72 | Evals: 75.0%
+Iter 70 | Best: 3.389356 | Rate: 0.73 | Evals: 76.0%
+Iter 71 | Best: 3.389356 | Curr: 3.398457 | Rate: 0.72 | Evals: 77.0%
+Iter 72 | Best: 3.389356 | Curr: 3.485776 | Rate: 0.71 | Evals: 78.0%
+Iter 73 | Best: 3.193561 | Rate: 0.71 | Evals: 79.0%
+Iter 74 | Best: 3.193561 | Curr: 3.197722 | Rate: 0.70 | Evals: 80.0%
+Iter 75 | Best: 3.193561 | Curr: 3.232813 | Rate: 0.69 | Evals: 81.0%
+Iter 76 | Best: 3.193561 | Curr: 3.193589 | Rate: 0.68 | Evals: 82.0%
+Iter 77 | Best: 3.193561 | Curr: 3.207034 | Rate: 0.68 | Evals: 83.0%
+Iter 78 | Best: 3.193561 | Curr: 3.205703 | Rate: 0.67 | Evals: 84.0%
+Iter 79 | Best: 3.120052 | Rate: 0.67 | Evals: 85.0%
+Iter 80 | Best: 3.003385 | Rate: 0.68 | Evals: 86.0%
+Iter 81 | Best: 2.939601 | Rate: 0.68 | Evals: 87.0%
+Iter 82 | Best: 2.939601 | Curr: 2.980987 | Rate: 0.67 | Evals: 88.0%
+Iter 83 | Best: 2.939283 | Rate: 0.67 | Evals: 89.0%
+Iter 84 | Best: 2.901138 | Rate: 0.68 | Evals: 90.0%
+Iter 85 | Best: 2.846729 | Rate: 0.68 | Evals: 91.0%
+Iter 86 | Best: 2.836273 | Rate: 0.69 | Evals: 92.0%
+Iter 87 | Best: 2.810150 | Rate: 0.69 | Evals: 93.0%
+Iter 88 | Best: 2.810150 | Curr: 2.843165 | Rate: 0.68 | Evals: 94.0%
+Iter 89 | Best: 2.757874 | Rate: 0.69 | Evals: 95.0%
+Iter 90 | Best: 2.757874 | Curr: 2.759910 | Rate: 0.68 | Evals: 96.0%
+Iter 91 | Best: 2.757874 | Curr: 2.766545 | Rate: 0.67 | Evals: 97.0%
+Iter 92 | Best: 2.757874 | Curr: 2.760556 | Rate: 0.66 | Evals: 98.0%
+Iter 93 | Best: 2.757874 | Curr: 2.800058 | Rate: 0.66 | Evals: 99.0%
+Iter 94 | Best: 2.562003 | Rate: 0.66 | Evals: 100.0%</code></pre>
+</div>
+</div>
+<div id="21db42bb" class="cell" data-execution_count="5">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"[6D] Sklearn Kriging: min y = </span><span class="sc">{</span>result_rosen<span class="sc">.</span>fun<span class="sc">:.4f}</span><span class="ss"> at x = </span><span class="sc">{</span>result_rosen<span class="sc">.</span>x<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Number of function evaluations: </span><span class="sc">{</span>result_rosen<span class="sc">.</span>nfev<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Number of iterations: </span><span class="sc">{</span>result_rosen<span class="sc">.</span>nit<span class="sc">}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[6D] Sklearn Kriging: min y = 2.5620 at x = [ 7.37596458e-01  5.44350495e-01  2.99589530e-01  9.62930430e-02
+  1.58104768e-02 -7.82045238e-05]
+Number of function evaluations: 100
+Number of iterations: 94</code></pre>
+</div>
+</div>
+</section>
+<section id="visualize-optimization-progress" class="level3" data-number="5.1.4">
+<h3 data-number="5.1.4" class="anchored" data-anchor-id="visualize-optimization-progress"><span class="header-section-number">5.1.4</span> Visualize Optimization Progress</h3>
+<div id="fe564c45" class="cell" data-execution_count="6">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot the optimization progress</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>plt.figure(figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="dv">6</span>))</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>plt.semilogy(np.minimum.accumulate(opt_rosen.y_), <span class="st">'b-'</span>, linewidth<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>plt.xlabel(<span class="st">'Function Evaluations'</span>, fontsize<span class="op">=</span><span class="dv">12</span>)</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>plt.ylabel(<span class="st">'Best Objective Value (log scale)'</span>, fontsize<span class="op">=</span><span class="dv">12</span>)</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>plt.title(<span class="st">'6D Rosenbrock: Sklearn Kriging Progress'</span>, fontsize<span class="op">=</span><span class="dv">14</span>)</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>plt.grid(<span class="va">True</span>, alpha<span class="op">=</span><span class="fl">0.3</span>)</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="019_spotoptim_sk_matern_files/figure-html/cell-7-output-1.png" width="950" height="566" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="evaluation-of-multiple-repeats" class="level3" data-number="5.1.5">
+<h3 data-number="5.1.5" class="anchored" data-anchor-id="evaluation-of-multiple-repeats"><span class="header-section-number">5.1.5</span> Evaluation of Multiple Repeats</h3>
+<p>To perform 30 repeats and collect statistics:</p>
+<div id="9ed65cde" class="cell" data-execution_count="7">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Perform 30 independent runs</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>n_repeats <span class="op">=</span> <span class="dv">30</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>results <span class="op">=</span> []</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Running </span><span class="sc">{</span>n_repeats<span class="sc">}</span><span class="ss"> independent optimizations..."</span>)</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(n_repeats):</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    kernel_i <span class="op">=</span> ConstantKernel(<span class="fl">1.0</span>, (<span class="fl">1e-2</span>, <span class="fl">1e12</span>)) <span class="op">*</span> Matern(</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>        length_scale<span class="op">=</span><span class="fl">1.0</span>, </span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>        length_scale_bounds<span class="op">=</span>(<span class="fl">1e-4</span>, <span class="fl">1e2</span>), </span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>        nu<span class="op">=</span><span class="fl">2.5</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>    surrogate_i <span class="op">=</span> GaussianProcessRegressor(kernel<span class="op">=</span>kernel_i, n_restarts_optimizer<span class="op">=</span><span class="dv">100</span>)</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>    opt_i <span class="op">=</span> SpotOptim(</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>        fun<span class="op">=</span>fun,</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>        bounds<span class="op">=</span>bounds,</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>        n_initial<span class="op">=</span>n_initial,</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>        max_iter<span class="op">=</span>max_iter,</span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>        surrogate<span class="op">=</span>surrogate_i,</span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>        seed<span class="op">=</span>seed <span class="op">+</span> i,  <span class="co"># Different seed for each run</span></span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>        verbose<span class="op">=</span><span class="dv">0</span></span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a>    result_i <span class="op">=</span> opt_i.optimize()</span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a>    results.append(result_i.fun)</span>
+<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (i <span class="op">+</span> <span class="dv">1</span>) <span class="op">%</span> <span class="dv">10</span> <span class="op">==</span> <span class="dv">0</span>:</span>
+<span id="cb9-28"><a href="#cb9-28" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"  Completed </span><span class="sc">{</span>i <span class="op">+</span> <span class="dv">1</span><span class="sc">}</span><span class="ss">/</span><span class="sc">{</span>n_repeats<span class="sc">}</span><span class="ss"> runs"</span>)</span>
+<span id="cb9-29"><a href="#cb9-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-30"><a href="#cb9-30" aria-hidden="true" tabindex="-1"></a><span class="co"># Compute statistics</span></span>
+<span id="cb9-31"><a href="#cb9-31" aria-hidden="true" tabindex="-1"></a>mean_result <span class="op">=</span> np.mean(results)</span>
+<span id="cb9-32"><a href="#cb9-32" aria-hidden="true" tabindex="-1"></a>std_result <span class="op">=</span> np.std(results)</span>
+<span id="cb9-33"><a href="#cb9-33" aria-hidden="true" tabindex="-1"></a>min_result <span class="op">=</span> np.<span class="bu">min</span>(results)</span>
+<span id="cb9-34"><a href="#cb9-34" aria-hidden="true" tabindex="-1"></a>max_result <span class="op">=</span> np.<span class="bu">max</span>(results)</span>
+<span id="cb9-35"><a href="#cb9-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-36"><a href="#cb9-36" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="ch">\n</span><span class="ss">Results over </span><span class="sc">{</span>n_repeats<span class="sc">}</span><span class="ss"> runs:"</span>)</span>
+<span id="cb9-37"><a href="#cb9-37" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"  Mean of best values: </span><span class="sc">{</span>mean_result<span class="sc">:.6f}</span><span class="ss">"</span>)</span>
+<span id="cb9-38"><a href="#cb9-38" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"  Std of best values:  </span><span class="sc">{</span>std_result<span class="sc">:.6f}</span><span class="ss">"</span>)</span>
+<span id="cb9-39"><a href="#cb9-39" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"  Min of best values:  </span><span class="sc">{</span>min_result<span class="sc">:.6f}</span><span class="ss">"</span>)</span>
+<span id="cb9-40"><a href="#cb9-40" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"  Max of best values:  </span><span class="sc">{</span>max_result<span class="sc">:.6f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
+<section id="spotoptim-with-sklearn-kriging-in-10-dimensions-michalewicz-function" class="level2" data-number="5.2">
+<h2 data-number="5.2" class="anchored" data-anchor-id="spotoptim-with-sklearn-kriging-in-10-dimensions-michalewicz-function"><span class="header-section-number">5.2</span> SpotOptim with Sklearn Kriging in 10 Dimensions: Michalewicz Function</h2>
+<p>This section demonstrates how to use the <code>SpotOptim</code> class with sklearn’s Gaussian Process Regressor (using Matern kernel) as a surrogate on the 10-dimensional Michalewicz function. We use a maximum of 300 function evaluations.</p>
+<section id="define-the-10d-michalewicz-function" class="level3" data-number="5.2.1">
+<h3 data-number="5.2.1" class="anchored" data-anchor-id="define-the-10d-michalewicz-function"><span class="header-section-number">5.2.1</span> Define the 10D Michalewicz Function</h3>
+<div id="e984c1af" class="cell" data-execution_count="8">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> spotoptim.function <span class="im">import</span> michalewicz</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>dim <span class="op">=</span> <span class="dv">10</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>lower <span class="op">=</span> np.full(dim, <span class="fl">0.0</span>)</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>upper <span class="op">=</span> np.full(dim, np.pi)</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>bounds <span class="op">=</span> <span class="bu">list</span>(<span class="bu">zip</span>(lower, upper))</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>fun <span class="op">=</span> michalewicz</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>max_iter <span class="op">=</span> <span class="dv">300</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="set-up-spotoptim-parameters-1" class="level3" data-number="5.2.2">
+<h3 data-number="5.2.2" class="anchored" data-anchor-id="set-up-spotoptim-parameters-1"><span class="header-section-number">5.2.2</span> Set up SpotOptim Parameters</h3>
+<div id="021f37b4" class="cell" data-execution_count="9">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>n_initial <span class="op">=</span> dim</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>seed <span class="op">=</span> <span class="dv">321</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="sklearn-gaussian-process-regressor-as-surrogate-1" class="level3" data-number="5.2.3">
+<h3 data-number="5.2.3" class="anchored" data-anchor-id="sklearn-gaussian-process-regressor-as-surrogate-1"><span class="header-section-number">5.2.3</span> Sklearn Gaussian Process Regressor as Surrogate</h3>
+<div id="kriging-matern-10d-michalewicz_run" class="cell" data-execution_count="10">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.gaussian_process <span class="im">import</span> GaussianProcessRegressor</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sklearn.gaussian_process.kernels <span class="im">import</span> Matern, ConstantKernel</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Use a Matern kernel instead of the standard RBF kernel</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>kernel <span class="op">=</span> ConstantKernel(<span class="fl">1.0</span>, (<span class="fl">1e-2</span>, <span class="fl">1e12</span>)) <span class="op">*</span> Matern(</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    length_scale<span class="op">=</span><span class="fl">1.0</span>, </span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>    length_scale_bounds<span class="op">=</span>(<span class="fl">1e-4</span>, <span class="fl">1e2</span>), </span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>    nu<span class="op">=</span><span class="fl">2.5</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>surrogate <span class="op">=</span> GaussianProcessRegressor(kernel<span class="op">=</span>kernel, n_restarts_optimizer<span class="op">=</span><span class="dv">100</span>)</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a><span class="co"># Create SpotOptim instance with sklearn surrogate</span></span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>opt_micha <span class="op">=</span> SpotOptim(</span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>    fun<span class="op">=</span>fun,</span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>    bounds<span class="op">=</span>bounds,</span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>    n_initial<span class="op">=</span>n_initial,</span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>    max_iter<span class="op">=</span>max_iter,</span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>    surrogate<span class="op">=</span>surrogate,</span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a>    seed<span class="op">=</span>seed,</span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a>    verbose<span class="op">=</span><span class="dv">1</span></span>
+<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-23"><a href="#cb12-23" aria-hidden="true" tabindex="-1"></a><span class="co"># Run optimization</span></span>
+<span id="cb12-24"><a href="#cb12-24" aria-hidden="true" tabindex="-1"></a>result_micha <span class="op">=</span> opt_micha.optimize()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>TensorBoard logging disabled
+Initial best: f(x) = -3.138441</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Iter 1 | Best: -3.251830 | Rate: 1.00 | Evals: 3.7%
+Iter 2 | Best: -3.760942 | Rate: 1.00 | Evals: 4.0%
+Iter 3 | Best: -3.760942 | Curr: -3.323915 | Rate: 0.67 | Evals: 4.3%
+Iter 4 | Best: -4.055466 | Rate: 0.75 | Evals: 4.7%
+Iter 5 | Best: -4.055466 | Curr: -2.924504 | Rate: 0.60 | Evals: 5.0%
+Iter 6 | Best: -4.055466 | Curr: -3.905036 | Rate: 0.50 | Evals: 5.3%
+Iter 7 | Best: -4.055466 | Curr: -4.029844 | Rate: 0.43 | Evals: 5.7%
+Iter 8 | Best: -4.055466 | Curr: -2.764374 | Rate: 0.38 | Evals: 6.0%
+Iter 9 | Best: -4.055466 | Curr: -3.750592 | Rate: 0.33 | Evals: 6.3%
+Iter 10 | Best: -4.094143 | Rate: 0.40 | Evals: 6.7%
+Iter 11 | Best: -4.198315 | Rate: 0.45 | Evals: 7.0%
+Iter 12 | Best: -4.198315 | Curr: -2.054963 | Rate: 0.42 | Evals: 7.3%
+Iter 13 | Best: -4.198315 | Curr: -4.132779 | Rate: 0.38 | Evals: 7.7%
+Iter 14 | Best: -4.198315 | Curr: -4.174200 | Rate: 0.36 | Evals: 8.0%
+Iter 15 | Best: -4.221097 | Rate: 0.40 | Evals: 8.3%
+Iter 16 | Best: -4.251756 | Rate: 0.44 | Evals: 8.7%
+Iter 17 | Best: -4.289774 | Rate: 0.47 | Evals: 9.0%
+Iter 18 | Best: -4.289774 | Curr: -3.972457 | Rate: 0.44 | Evals: 9.3%
+Iter 19 | Best: -4.289774 | Curr: -2.281106 | Rate: 0.42 | Evals: 9.7%
+Iter 20 | Best: -5.032943 | Rate: 0.45 | Evals: 10.0%
+Iter 21 | Best: -5.032943 | Curr: -3.794046 | Rate: 0.43 | Evals: 10.3%
+Iter 22 | Best: -5.032943 | Curr: -2.281897 | Rate: 0.41 | Evals: 10.7%
+Iter 23 | Best: -5.032943 | Curr: -4.584760 | Rate: 0.39 | Evals: 11.0%
+Optimizer candidate 1/3 was duplicate/invalid.
+Iter 24 | Best: -5.032943 | Curr: -1.947168 | Rate: 0.38 | Evals: 11.3%
+Iter 25 | Best: -5.032943 | Curr: -4.847314 | Rate: 0.36 | Evals: 11.7%
+Optimizer candidate 1/3 was duplicate/invalid.
+Iter 26 | Best: -5.032943 | Curr: -0.261467 | Rate: 0.35 | Evals: 12.0%
+Iter 27 | Best: -5.032943 | Curr: -2.281779 | Rate: 0.33 | Evals: 12.3%
+Iter 28 | Best: -5.032943 | Curr: -2.282029 | Rate: 0.32 | Evals: 12.7%
+Iter 29 | Best: -5.045479 | Rate: 0.34 | Evals: 13.0%
+Iter 30 | Best: -5.062816 | Rate: 0.37 | Evals: 13.3%
+Iter 31 | Best: -5.062816 | Curr: -2.093269 | Rate: 0.35 | Evals: 13.7%
+Iter 32 | Best: -5.062816 | Curr: -0.628600 | Rate: 0.34 | Evals: 14.0%
+Iter 33 | Best: -5.087797 | Rate: 0.36 | Evals: 14.3%
+Iter 34 | Best: -5.087797 | Curr: -2.247537 | Rate: 0.35 | Evals: 14.7%
+Iter 35 | Best: -5.087797 | Curr: -5.081054 | Rate: 0.34 | Evals: 15.0%
+Iter 36 | Best: -5.155832 | Rate: 0.36 | Evals: 15.3%
+Iter 37 | Best: -5.155832 | Curr: -5.148322 | Rate: 0.35 | Evals: 15.7%
+Iter 38 | Best: -5.155832 | Curr: -2.450559 | Rate: 0.34 | Evals: 16.0%
+Iter 39 | Best: -5.155832 | Curr: -4.586218 | Rate: 0.33 | Evals: 16.3%
+Optimizer candidate 1/3 was duplicate/invalid.
+Iter 40 | Best: -5.155832 | Curr: -0.184026 | Rate: 0.33 | Evals: 16.7%
+Iter 41 | Best: -5.156226 | Rate: 0.34 | Evals: 17.0%
+Iter 42 | Best: -5.170901 | Rate: 0.36 | Evals: 17.3%
+Iter 43 | Best: -5.171604 | Rate: 0.37 | Evals: 17.7%
+Iter 44 | Best: -5.171604 | Curr: -5.170755 | Rate: 0.36 | Evals: 18.0%
+Iter 45 | Best: -5.172016 | Rate: 0.38 | Evals: 18.3%
+Iter 46 | Best: -5.173850 | Rate: 0.39 | Evals: 18.7%
+Iter 47 | Best: -5.174029 | Rate: 0.40 | Evals: 19.0%
+Iter 48 | Best: -5.174029 | Curr: -2.605367 | Rate: 0.40 | Evals: 19.3%
+Iter 49 | Best: -5.174172 | Rate: 0.41 | Evals: 19.7%
+Optimizer candidate 1/3 was duplicate/invalid.
+Iter 50 | Best: -5.174172 | Curr: -1.490619 | Rate: 0.40 | Evals: 20.0%
+Iter 51 | Best: -5.174172 | Curr: -2.282019 | Rate: 0.39 | Evals: 20.3%
+Iter 52 | Best: -5.176808 | Rate: 0.40 | Evals: 20.7%
+Iter 53 | Best: -5.176808 | Curr: -2.288770 | Rate: 0.40 | Evals: 21.0%
+Iter 54 | Best: -5.176808 | Curr: -0.795063 | Rate: 0.39 | Evals: 21.3%
+Iter 55 | Best: -5.176808 | Curr: -2.627661 | Rate: 0.38 | Evals: 21.7%
+Iter 56 | Best: -5.184239 | Rate: 0.39 | Evals: 22.0%
+Iter 57 | Best: -5.184650 | Rate: 0.40 | Evals: 22.3%
+Iter 58 | Best: -5.184671 | Rate: 0.41 | Evals: 22.7%
+Iter 59 | Best: -5.184671 | Curr: -0.476006 | Rate: 0.41 | Evals: 23.0%
+Iter 60 | Best: -5.189888 | Rate: 0.42 | Evals: 23.3%
+Iter 61 | Best: -5.216026 | Rate: 0.43 | Evals: 23.7%
+Iter 62 | Best: -5.218685 | Rate: 0.44 | Evals: 24.0%
+Iter 63 | Best: -5.228056 | Rate: 0.44 | Evals: 24.3%
+Iter 64 | Best: -5.375679 | Rate: 0.45 | Evals: 24.7%
+Iter 65 | Best: -5.470443 | Rate: 0.46 | Evals: 25.0%
+Iter 66 | Best: -5.698678 | Rate: 0.47 | Evals: 25.3%
+Iter 67 | Best: -5.698678 | Curr: -0.629343 | Rate: 0.46 | Evals: 25.7%
+Iter 68 | Best: -5.698678 | Curr: -2.295021 | Rate: 0.46 | Evals: 26.0%
+Iter 69 | Best: -5.698678 | Curr: -5.531263 | Rate: 0.45 | Evals: 26.3%
+Iter 70 | Best: -5.705483 | Rate: 0.46 | Evals: 26.7%
+Iter 71 | Best: -5.706956 | Rate: 0.46 | Evals: 27.0%
+Iter 72 | Best: -5.773735 | Rate: 0.47 | Evals: 27.3%
+Iter 73 | Best: -5.773735 | Curr: -2.587389 | Rate: 0.47 | Evals: 27.7%
+Iter 74 | Best: -5.792007 | Rate: 0.47 | Evals: 28.0%
+Iter 75 | Best: -5.792007 | Curr: -2.628561 | Rate: 0.47 | Evals: 28.3%
+Iter 76 | Best: -5.798373 | Rate: 0.47 | Evals: 28.7%
+Iter 77 | Best: -5.799245 | Rate: 0.48 | Evals: 29.0%
+Iter 78 | Best: -5.799245 | Curr: -5.791845 | Rate: 0.47 | Evals: 29.3%
+Iter 79 | Best: -5.821975 | Rate: 0.48 | Evals: 29.7%
+Iter 80 | Best: -5.821975 | Curr: -2.628587 | Rate: 0.47 | Evals: 30.0%
+Iter 81 | Best: -5.821975 | Curr: -5.818729 | Rate: 0.47 | Evals: 30.3%
+Iter 82 | Best: -5.826330 | Rate: 0.48 | Evals: 30.7%
+Iter 83 | Best: -5.826330 | Curr: -2.643862 | Rate: 0.47 | Evals: 31.0%
+Iter 84 | Best: -5.826330 | Curr: -3.011341 | Rate: 0.46 | Evals: 31.3%
+Iter 85 | Best: -5.826330 | Curr: -2.661583 | Rate: 0.46 | Evals: 31.7%
+Iter 86 | Best: -5.826330 | Curr: -2.663722 | Rate: 0.45 | Evals: 32.0%
+Iter 87 | Best: -5.831187 | Rate: 0.46 | Evals: 32.3%
+Iter 88 | Best: -5.831187 | Curr: -2.945846 | Rate: 0.45 | Evals: 32.7%
+Iter 89 | Best: -5.831187 | Curr: -0.802679 | Rate: 0.45 | Evals: 33.0%
+Iter 90 | Best: -5.837935 | Rate: 0.46 | Evals: 33.3%
+Iter 91 | Best: -5.839815 | Rate: 0.46 | Evals: 33.7%
+Iter 92 | Best: -5.839815 | Curr: -5.833454 | Rate: 0.46 | Evals: 34.0%
+Iter 93 | Best: -5.839815 | Curr: -5.839101 | Rate: 0.45 | Evals: 34.3%
+Iter 94 | Best: -5.861861 | Rate: 0.46 | Evals: 34.7%
+Iter 95 | Best: -5.861861 | Curr: -5.860331 | Rate: 0.45 | Evals: 35.0%
+Iter 96 | Best: -5.861861 | Curr: -0.803144 | Rate: 0.45 | Evals: 35.3%
+Iter 97 | Best: -5.861861 | Curr: -5.844693 | Rate: 0.44 | Evals: 35.7%
+Iter 98 | Best: -5.870135 | Rate: 0.45 | Evals: 36.0%
+Iter 99 | Best: -5.870135 | Curr: -5.869759 | Rate: 0.44 | Evals: 36.3%
+Iter 100 | Best: -5.870135 | Curr: -3.098980 | Rate: 0.44 | Evals: 36.7%
+Iter 101 | Best: -5.870135 | Curr: -3.109893 | Rate: 0.43 | Evals: 37.0%
+Iter 102 | Best: -5.870135 | Curr: -5.868349 | Rate: 0.42 | Evals: 37.3%
+Iter 103 | Best: -5.870135 | Curr: -0.713638 | Rate: 0.42 | Evals: 37.7%
+Iter 104 | Best: -5.870135 | Curr: -3.102646 | Rate: 0.41 | Evals: 38.0%
+Iter 105 | Best: -5.870135 | Curr: -5.868130 | Rate: 0.41 | Evals: 38.3%
+Iter 106 | Best: -5.870135 | Curr: -0.637541 | Rate: 0.41 | Evals: 38.7%
+Iter 107 | Best: -5.870568 | Rate: 0.42 | Evals: 39.0%
+Iter 108 | Best: -5.870568 | Curr: -3.126847 | Rate: 0.42 | Evals: 39.3%
+Iter 109 | Best: -5.870568 | Curr: -5.870526 | Rate: 0.42 | Evals: 39.7%
+Iter 110 | Best: -5.870568 | Curr: -5.870041 | Rate: 0.41 | Evals: 40.0%
+Optimizer candidate 1/3 was duplicate/invalid.
+Iter 111 | Best: -5.870568 | Curr: -1.994681 | Rate: 0.40 | Evals: 40.3%
+Iter 112 | Best: -5.871604 | Rate: 0.41 | Evals: 40.7%
+Iter 113 | Best: -5.872649 | Rate: 0.42 | Evals: 41.0%
+Iter 114 | Best: -5.873951 | Rate: 0.43 | Evals: 41.3%
+Iter 115 | Best: -5.874765 | Rate: 0.43 | Evals: 41.7%
+Iter 116 | Best: -5.874765 | Curr: -5.874627 | Rate: 0.42 | Evals: 42.0%
+Iter 117 | Best: -5.874844 | Rate: 0.42 | Evals: 42.3%
+Iter 118 | Best: -5.875052 | Rate: 0.43 | Evals: 42.7%
+Iter 119 | Best: -5.875052 | Curr: -5.872627 | Rate: 0.43 | Evals: 43.0%
+Iter 120 | Best: -5.875260 | Rate: 0.43 | Evals: 43.3%
+Iter 121 | Best: -5.876218 | Rate: 0.44 | Evals: 43.7%
+Iter 122 | Best: -5.876218 | Curr: -3.134808 | Rate: 0.44 | Evals: 44.0%
+Iter 123 | Best: -5.876218 | Curr: -1.493284 | Rate: 0.44 | Evals: 44.3%
+Iter 124 | Best: -5.876919 | Rate: 0.45 | Evals: 44.7%
+Iter 125 | Best: -5.876919 | Curr: -5.876869 | Rate: 0.45 | Evals: 45.0%
+Iter 126 | Best: -5.876919 | Curr: -5.876741 | Rate: 0.45 | Evals: 45.3%
+Iter 127 | Best: -5.876919 | Curr: -5.876361 | Rate: 0.45 | Evals: 45.7%
+Iter 128 | Best: -5.876919 | Curr: -5.876290 | Rate: 0.45 | Evals: 46.0%
+Iter 129 | Best: -5.876919 | Curr: -1.493281 | Rate: 0.44 | Evals: 46.3%
+Iter 130 | Best: -5.876919 | Curr: -2.663940 | Rate: 0.43 | Evals: 46.7%
+Iter 131 | Best: -5.877020 | Rate: 0.44 | Evals: 47.0%
+Iter 132 | Best: -5.877433 | Rate: 0.45 | Evals: 47.3%
+Iter 133 | Best: -5.877720 | Rate: 0.45 | Evals: 47.7%
+Iter 134 | Best: -5.877772 | Rate: 0.46 | Evals: 48.0%
+Iter 135 | Best: -5.877772 | Curr: -0.835812 | Rate: 0.46 | Evals: 48.3%
+Iter 136 | Best: -5.878110 | Rate: 0.46 | Evals: 48.7%
+Iter 137 | Best: -5.878110 | Curr: -2.891125 | Rate: 0.46 | Evals: 49.0%
+Iter 138 | Best: -5.879056 | Rate: 0.47 | Evals: 49.3%
+Iter 139 | Best: -5.881098 | Rate: 0.48 | Evals: 49.7%
+Iter 140 | Best: -5.881098 | Curr: -3.132602 | Rate: 0.48 | Evals: 50.0%
+Iter 141 | Best: -5.881214 | Rate: 0.48 | Evals: 50.3%
+Iter 142 | Best: -5.881214 | Curr: -0.803143 | Rate: 0.47 | Evals: 50.7%
+Iter 143 | Best: -5.881214 | Curr: -3.097363 | Rate: 0.46 | Evals: 51.0%
+Iter 144 | Best: -5.881420 | Rate: 0.47 | Evals: 51.3%
+Iter 145 | Best: -5.881420 | Curr: -5.881370 | Rate: 0.46 | Evals: 51.7%
+Iter 146 | Best: -5.882108 | Rate: 0.46 | Evals: 52.0%
+Iter 147 | Best: -5.882108 | Curr: -5.851519 | Rate: 0.45 | Evals: 52.3%
+Iter 148 | Best: -5.882108 | Curr: -5.881889 | Rate: 0.45 | Evals: 52.7%
+Iter 149 | Best: -5.882688 | Rate: 0.45 | Evals: 53.0%
+Iter 150 | Best: -5.882695 | Rate: 0.46 | Evals: 53.3%
+Iter 151 | Best: -5.882695 | Curr: -5.882631 | Rate: 0.46 | Evals: 53.7%
+Iter 152 | Best: -5.882695 | Curr: -5.882514 | Rate: 0.45 | Evals: 54.0%
+Iter 153 | Best: -5.882695 | Curr: -3.317742 | Rate: 0.45 | Evals: 54.3%
+Iter 154 | Best: -5.882695 | Curr: -3.113612 | Rate: 0.45 | Evals: 54.7%
+Iter 155 | Best: -5.882708 | Rate: 0.46 | Evals: 55.0%
+Iter 156 | Best: -5.882708 | Curr: -5.882615 | Rate: 0.45 | Evals: 55.3%
+Iter 157 | Best: -5.882708 | Curr: -5.882643 | Rate: 0.44 | Evals: 55.7%
+Iter 158 | Best: -5.882708 | Curr: -5.882686 | Rate: 0.43 | Evals: 56.0%
+Iter 159 | Best: -5.882801 | Rate: 0.44 | Evals: 56.3%
+Iter 160 | Best: -5.882805 | Rate: 0.44 | Evals: 56.7%
+Iter 161 | Best: -5.882826 | Rate: 0.44 | Evals: 57.0%
+Iter 162 | Best: -5.882855 | Rate: 0.44 | Evals: 57.3%
+Iter 163 | Best: -5.882855 | Curr: -5.882850 | Rate: 0.43 | Evals: 57.7%
+Iter 164 | Best: -5.882864 | Rate: 0.43 | Evals: 58.0%
+Iter 165 | Best: -5.882864 | Curr: -3.155551 | Rate: 0.42 | Evals: 58.3%
+Iter 166 | Best: -5.882873 | Rate: 0.42 | Evals: 58.7%
+Iter 167 | Best: -5.882887 | Rate: 0.43 | Evals: 59.0%
+Iter 168 | Best: -5.882887 | Curr: -5.882882 | Rate: 0.43 | Evals: 59.3%
+Iter 169 | Best: -5.882887 | Curr: -3.152164 | Rate: 0.43 | Evals: 59.7%
+Iter 170 | Best: -5.882887 | Curr: -5.882870 | Rate: 0.42 | Evals: 60.0%
+Iter 171 | Best: -5.882887 | Curr: -3.130334 | Rate: 0.41 | Evals: 60.3%
+Iter 172 | Best: -5.882887 | Curr: -1.463942 | Rate: 0.40 | Evals: 60.7%
+Iter 173 | Best: -5.882887 | Curr: -5.882886 | Rate: 0.40 | Evals: 61.0%
+Iter 174 | Best: -5.882887 | Curr: -5.882887 | Rate: 0.39 | Evals: 61.3%
+Iter 175 | Best: -5.882902 | Rate: 0.40 | Evals: 61.7%
+Iter 176 | Best: -5.882902 | Curr: -3.111237 | Rate: 0.39 | Evals: 62.0%
+Iter 177 | Best: -5.882924 | Rate: 0.39 | Evals: 62.3%
+Iter 178 | Best: -5.883006 | Rate: 0.40 | Evals: 62.7%
+Iter 179 | Best: -5.883053 | Rate: 0.40 | Evals: 63.0%
+Iter 180 | Best: -5.883073 | Rate: 0.41 | Evals: 63.3%
+Iter 181 | Best: -5.883073 | Curr: -3.193552 | Rate: 0.41 | Evals: 63.7%
+Iter 182 | Best: -5.883073 | Curr: -1.491380 | Rate: 0.40 | Evals: 64.0%
+Iter 183 | Best: -5.883096 | Rate: 0.41 | Evals: 64.3%
+Iter 184 | Best: -5.883096 | Curr: -5.883091 | Rate: 0.41 | Evals: 64.7%
+Iter 185 | Best: -5.883122 | Rate: 0.42 | Evals: 65.0%
+Iter 186 | Best: -5.883123 | Rate: 0.43 | Evals: 65.3%
+Iter 187 | Best: -5.883123 | Curr: -1.687059 | Rate: 0.42 | Evals: 65.7%
+Iter 188 | Best: -5.883123 | Curr: -3.172346 | Rate: 0.42 | Evals: 66.0%
+Iter 189 | Best: -5.883126 | Rate: 0.43 | Evals: 66.3%
+Iter 190 | Best: -5.883157 | Rate: 0.43 | Evals: 66.7%
+Iter 191 | Best: -5.883187 | Rate: 0.43 | Evals: 67.0%
+Iter 192 | Best: -5.883187 | Curr: -5.883182 | Rate: 0.43 | Evals: 67.3%
+Iter 193 | Best: -5.883196 | Rate: 0.44 | Evals: 67.7%
+Iter 194 | Best: -5.883196 | Curr: -3.185474 | Rate: 0.43 | Evals: 68.0%
+Iter 195 | Best: -5.883196 | Curr: -5.883193 | Rate: 0.43 | Evals: 68.3%
+Iter 196 | Best: -5.883196 | Curr: -5.883185 | Rate: 0.43 | Evals: 68.7%
+Iter 197 | Best: -5.883196 | Curr: -3.177133 | Rate: 0.43 | Evals: 69.0%
+Iter 198 | Best: -5.883196 | Curr: -5.883182 | Rate: 0.42 | Evals: 69.3%
+Iter 199 | Best: -5.883196 | Curr: -5.883183 | Rate: 0.42 | Evals: 69.7%
+Iter 200 | Best: -5.883196 | Curr: -3.299827 | Rate: 0.42 | Evals: 70.0%
+Iter 201 | Best: -5.883196 | Curr: -3.308466 | Rate: 0.42 | Evals: 70.3%
+Iter 202 | Best: -5.883199 | Rate: 0.43 | Evals: 70.7%
+Iter 203 | Best: -5.883201 | Rate: 0.44 | Evals: 71.0%
+Iter 204 | Best: -5.883201 | Curr: -5.883195 | Rate: 0.44 | Evals: 71.3%
+Iter 205 | Best: -5.883202 | Rate: 0.45 | Evals: 71.7%
+Iter 206 | Best: -5.883202 | Curr: -3.218223 | Rate: 0.45 | Evals: 72.0%
+Iter 207 | Best: -5.883202 | Curr: -3.830932 | Rate: 0.44 | Evals: 72.3%
+Iter 208 | Best: -5.883202 | Curr: -3.307359 | Rate: 0.44 | Evals: 72.7%
+Iter 209 | Best: -5.883202 | Curr: -5.883200 | Rate: 0.44 | Evals: 73.0%
+Iter 210 | Best: -5.883205 | Rate: 0.45 | Evals: 73.3%
+Iter 211 | Best: -5.883205 | Curr: -5.883198 | Rate: 0.45 | Evals: 73.7%
+Iter 212 | Best: -5.883205 | Curr: -3.332788 | Rate: 0.44 | Evals: 74.0%
+Iter 213 | Best: -5.883209 | Rate: 0.44 | Evals: 74.3%
+Iter 214 | Best: -5.883215 | Rate: 0.44 | Evals: 74.7%
+Iter 215 | Best: -5.883215 | Curr: -5.883198 | Rate: 0.43 | Evals: 75.0%
+Iter 216 | Best: -5.883215 | Curr: -3.279944 | Rate: 0.43 | Evals: 75.3%
+Iter 217 | Best: -5.883215 | Rate: 0.43 | Evals: 75.7%
+Iter 218 | Best: -5.883215 | Curr: -5.883211 | Rate: 0.42 | Evals: 76.0%
+Iter 219 | Best: -5.883215 | Curr: -5.883210 | Rate: 0.42 | Evals: 76.3%
+Iter 220 | Best: -5.883215 | Curr: -5.883208 | Rate: 0.41 | Evals: 76.7%
+Iter 221 | Best: -5.883215 | Curr: -3.338531 | Rate: 0.40 | Evals: 77.0%
+Iter 222 | Best: -5.883215 | Curr: -5.883211 | Rate: 0.40 | Evals: 77.3%
+Iter 223 | Best: -5.883215 | Rate: 0.41 | Evals: 77.7%
+Iter 224 | Best: -5.883215 | Curr: -5.883213 | Rate: 0.40 | Evals: 78.0%
+Iter 225 | Best: -5.883215 | Curr: -5.883202 | Rate: 0.40 | Evals: 78.3%
+Iter 226 | Best: -5.883215 | Curr: -5.883213 | Rate: 0.40 | Evals: 78.7%
+Iter 227 | Best: -5.883215 | Curr: -3.392006 | Rate: 0.40 | Evals: 79.0%
+Iter 228 | Best: -5.883215 | Curr: -5.883208 | Rate: 0.40 | Evals: 79.3%
+Iter 229 | Best: -5.883215 | Curr: -3.227816 | Rate: 0.40 | Evals: 79.7%
+Iter 230 | Best: -5.883215 | Rate: 0.41 | Evals: 80.0%
+Iter 231 | Best: -5.883215 | Curr: -5.875494 | Rate: 0.40 | Evals: 80.3%
+Iter 232 | Best: -5.883215 | Curr: -5.883203 | Rate: 0.39 | Evals: 80.7%
+Optimizer candidate 1/3 was duplicate/invalid.
+Iter 233 | Best: -5.883215 | Curr: -5.871366 | Rate: 0.38 | Evals: 81.0%
+Iter 234 | Best: -5.883215 | Curr: -3.314476 | Rate: 0.37 | Evals: 81.3%
+Iter 235 | Best: -5.883215 | Curr: -1.997759 | Rate: 0.37 | Evals: 81.7%
+Iter 236 | Best: -5.883215 | Curr: -5.883213 | Rate: 0.36 | Evals: 82.0%
+Iter 237 | Best: -5.883216 | Rate: 0.37 | Evals: 82.3%
+Iter 238 | Best: -5.883216 | Curr: -5.883212 | Rate: 0.36 | Evals: 82.7%
+Iter 239 | Best: -5.883216 | Curr: -5.847127 | Rate: 0.35 | Evals: 83.0%
+Iter 240 | Best: -5.883216 | Curr: -1.493860 | Rate: 0.35 | Evals: 83.3%
+Iter 241 | Best: -5.883216 | Curr: -5.883214 | Rate: 0.34 | Evals: 83.7%
+Iter 242 | Best: -5.883216 | Curr: -5.883210 | Rate: 0.34 | Evals: 84.0%
+Iter 243 | Best: -5.883216 | Curr: -5.883215 | Rate: 0.34 | Evals: 84.3%
+Iter 244 | Best: -5.883216 | Rate: 0.34 | Evals: 84.7%
+Iter 245 | Best: -5.883220 | Rate: 0.35 | Evals: 85.0%
+Iter 246 | Best: -5.883220 | Curr: -1.688846 | Rate: 0.34 | Evals: 85.3%
+Iter 247 | Best: -5.883220 | Curr: -3.410620 | Rate: 0.34 | Evals: 85.7%
+Iter 248 | Best: -5.883220 | Curr: -3.372583 | Rate: 0.34 | Evals: 86.0%
+Iter 249 | Best: -5.883223 | Rate: 0.34 | Evals: 86.3%
+Iter 250 | Best: -5.883223 | Curr: -3.406556 | Rate: 0.33 | Evals: 86.7%
+Iter 251 | Best: -5.883223 | Curr: -5.883220 | Rate: 0.33 | Evals: 87.0%
+Iter 252 | Best: -5.883223 | Curr: -3.491518 | Rate: 0.33 | Evals: 87.3%
+Iter 253 | Best: -5.883224 | Rate: 0.34 | Evals: 87.7%
+Iter 254 | Best: -5.883224 | Curr: -5.883209 | Rate: 0.34 | Evals: 88.0%
+Iter 255 | Best: -5.883224 | Curr: -1.998252 | Rate: 0.33 | Evals: 88.3%
+Iter 256 | Best: -5.883224 | Curr: -1.708372 | Rate: 0.33 | Evals: 88.7%
+Iter 257 | Best: -5.883224 | Curr: -3.484460 | Rate: 0.33 | Evals: 89.0%
+Iter 258 | Best: -5.883224 | Curr: -1.997583 | Rate: 0.33 | Evals: 89.3%
+Iter 259 | Best: -5.883224 | Curr: -5.883219 | Rate: 0.32 | Evals: 89.7%
+Iter 260 | Best: -5.883224 | Curr: -5.883218 | Rate: 0.31 | Evals: 90.0%
+Iter 261 | Best: -5.883224 | Curr: -3.381047 | Rate: 0.30 | Evals: 90.3%
+Iter 262 | Best: -5.883224 | Curr: -3.511563 | Rate: 0.29 | Evals: 90.7%
+Iter 263 | Best: -5.883224 | Curr: -5.883221 | Rate: 0.29 | Evals: 91.0%
+Iter 264 | Best: -5.883227 | Rate: 0.29 | Evals: 91.3%
+Optimizer candidate 1/3 was duplicate/invalid.
+Iter 265 | Best: -5.883227 | Curr: -5.867939 | Rate: 0.29 | Evals: 91.7%
+Iter 266 | Best: -5.883231 | Rate: 0.29 | Evals: 92.0%
+Iter 267 | Best: -5.883231 | Curr: -5.883111 | Rate: 0.28 | Evals: 92.3%
+Iter 268 | Best: -5.883232 | Rate: 0.29 | Evals: 92.7%
+Iter 269 | Best: -5.883232 | Curr: -5.883230 | Rate: 0.29 | Evals: 93.0%
+Iter 270 | Best: -5.883232 | Curr: -2.024735 | Rate: 0.29 | Evals: 93.3%
+Iter 271 | Best: -5.883232 | Curr: -3.509925 | Rate: 0.29 | Evals: 93.7%
+Iter 272 | Best: -5.883232 | Curr: -5.883227 | Rate: 0.29 | Evals: 94.0%
+Iter 273 | Best: -5.883232 | Curr: -3.542415 | Rate: 0.29 | Evals: 94.3%
+Iter 274 | Best: -5.883232 | Curr: -5.883231 | Rate: 0.29 | Evals: 94.7%
+Iter 275 | Best: -5.883232 | Curr: -5.883218 | Rate: 0.28 | Evals: 95.0%
+Iter 276 | Best: -5.883232 | Curr: -2.155440 | Rate: 0.28 | Evals: 95.3%
+Iter 277 | Best: -5.883232 | Curr: -5.883215 | Rate: 0.27 | Evals: 95.7%
+Iter 278 | Best: -5.883232 | Curr: -5.883224 | Rate: 0.26 | Evals: 96.0%
+Iter 279 | Best: -5.883232 | Curr: -0.321598 | Rate: 0.25 | Evals: 96.3%
+Iter 280 | Best: -5.883232 | Curr: -5.883211 | Rate: 0.24 | Evals: 96.7%
+Iter 281 | Best: -5.883232 | Curr: -5.883218 | Rate: 0.24 | Evals: 97.0%
+Iter 282 | Best: -5.883232 | Curr: -5.883221 | Rate: 0.24 | Evals: 97.3%
+Iter 283 | Best: -5.883232 | Curr: -5.883215 | Rate: 0.23 | Evals: 97.7%
+Iter 284 | Best: -5.883232 | Curr: -5.883220 | Rate: 0.23 | Evals: 98.0%
+Iter 285 | Best: -5.883232 | Curr: -2.169018 | Rate: 0.22 | Evals: 98.3%
+Iter 286 | Best: -5.883237 | Rate: 0.22 | Evals: 98.7%
+Iter 287 | Best: -5.883237 | Curr: -5.883161 | Rate: 0.22 | Evals: 99.0%
+Iter 288 | Best: -5.883237 | Curr: -3.526599 | Rate: 0.22 | Evals: 99.3%
+Iter 289 | Best: -5.883237 | Curr: -3.394948 | Rate: 0.21 | Evals: 99.7%
+Iter 290 | Best: -5.883237 | Curr: -5.883157 | Rate: 0.20 | Evals: 100.0%</code></pre>
+</div>
+</div>
+<div id="991fbc08" class="cell" data-execution_count="11">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"[10D] Sklearn Kriging: min y = </span><span class="sc">{</span>result_micha<span class="sc">.</span>fun<span class="sc">:.4f}</span><span class="ss"> at x = </span><span class="sc">{</span>result_micha<span class="sc">.</span>x<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Number of function evaluations: </span><span class="sc">{</span>result_micha<span class="sc">.</span>nfev<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Number of iterations: </span><span class="sc">{</span>result_micha<span class="sc">.</span>nit<span class="sc">}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[10D] Sklearn Kriging: min y = -5.8832 at x = [2.20300664 1.57050975 2.21940341 1.92314804 2.76563858 2.39875669
+ 0.84268532 0.11299598 1.95893977 1.70658005]
+Number of function evaluations: 300
+Number of iterations: 290</code></pre>
+</div>
+</div>
+</section>
+<section id="visualize-optimization-progress-1" class="level3" data-number="5.2.4">
+<h3 data-number="5.2.4" class="anchored" data-anchor-id="visualize-optimization-progress-1"><span class="header-section-number">5.2.4</span> Visualize Optimization Progress</h3>
+<div id="27ea2cba" class="cell" data-execution_count="12">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot the optimization progress</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>plt.figure(figsize<span class="op">=</span>(<span class="dv">10</span>, <span class="dv">6</span>))</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>plt.plot(np.minimum.accumulate(opt_micha.y_), <span class="st">'b-'</span>, linewidth<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>plt.xlabel(<span class="st">'Function Evaluations'</span>, fontsize<span class="op">=</span><span class="dv">12</span>)</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>plt.ylabel(<span class="st">'Best Objective Value'</span>, fontsize<span class="op">=</span><span class="dv">12</span>)</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>plt.title(<span class="st">'10D Michalewicz: Sklearn Kriging Progress'</span>, fontsize<span class="op">=</span><span class="dv">14</span>)</span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>plt.grid(<span class="va">True</span>, alpha<span class="op">=</span><span class="fl">0.3</span>)</span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>plt.tight_layout()</span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="019_spotoptim_sk_matern_files/figure-html/cell-13-output-1.png" width="951" height="566" class="figure-img"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="evaluation-of-multiple-repeats-1" class="level3" data-number="5.2.5">
+<h3 data-number="5.2.5" class="anchored" data-anchor-id="evaluation-of-multiple-repeats-1"><span class="header-section-number">5.2.5</span> Evaluation of Multiple Repeats</h3>
+<p>To perform 30 repeats and collect statistics:</p>
+<div id="ed11d9a5" class="cell" data-execution_count="13">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Perform 30 independent runs</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>n_repeats <span class="op">=</span> <span class="dv">30</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>results <span class="op">=</span> []</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Running </span><span class="sc">{</span>n_repeats<span class="sc">}</span><span class="ss"> independent optimizations..."</span>)</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(n_repeats):</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>    kernel_i <span class="op">=</span> ConstantKernel(<span class="fl">1.0</span>, (<span class="fl">1e-2</span>, <span class="fl">1e12</span>)) <span class="op">*</span> Matern(</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>        length_scale<span class="op">=</span><span class="fl">1.0</span>, </span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>        length_scale_bounds<span class="op">=</span>(<span class="fl">1e-4</span>, <span class="fl">1e2</span>), </span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>        nu<span class="op">=</span><span class="fl">2.5</span></span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a>    surrogate_i <span class="op">=</span> GaussianProcessRegressor(kernel<span class="op">=</span>kernel_i, n_restarts_optimizer<span class="op">=</span><span class="dv">100</span>)</span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a>    opt_i <span class="op">=</span> SpotOptim(</span>
+<span id="cb18-15"><a href="#cb18-15" aria-hidden="true" tabindex="-1"></a>        fun<span class="op">=</span>fun,</span>
+<span id="cb18-16"><a href="#cb18-16" aria-hidden="true" tabindex="-1"></a>        bounds<span class="op">=</span>bounds,</span>
+<span id="cb18-17"><a href="#cb18-17" aria-hidden="true" tabindex="-1"></a>        n_initial<span class="op">=</span>n_initial,</span>
+<span id="cb18-18"><a href="#cb18-18" aria-hidden="true" tabindex="-1"></a>        max_iter<span class="op">=</span>max_iter,</span>
+<span id="cb18-19"><a href="#cb18-19" aria-hidden="true" tabindex="-1"></a>        surrogate<span class="op">=</span>surrogate_i,</span>
+<span id="cb18-20"><a href="#cb18-20" aria-hidden="true" tabindex="-1"></a>        seed<span class="op">=</span>seed <span class="op">+</span> i,  <span class="co"># Different seed for each run</span></span>
+<span id="cb18-21"><a href="#cb18-21" aria-hidden="true" tabindex="-1"></a>        verbose<span class="op">=</span><span class="dv">0</span></span>
+<span id="cb18-22"><a href="#cb18-22" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb18-23"><a href="#cb18-23" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb18-24"><a href="#cb18-24" aria-hidden="true" tabindex="-1"></a>    result_i <span class="op">=</span> opt_i.optimize()</span>
+<span id="cb18-25"><a href="#cb18-25" aria-hidden="true" tabindex="-1"></a>    results.append(result_i.fun)</span>
+<span id="cb18-26"><a href="#cb18-26" aria-hidden="true" tabindex="-1"></a>    </span>
+<span id="cb18-27"><a href="#cb18-27" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (i <span class="op">+</span> <span class="dv">1</span>) <span class="op">%</span> <span class="dv">10</span> <span class="op">==</span> <span class="dv">0</span>:</span>
+<span id="cb18-28"><a href="#cb18-28" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"  Completed </span><span class="sc">{</span>i <span class="op">+</span> <span class="dv">1</span><span class="sc">}</span><span class="ss">/</span><span class="sc">{</span>n_repeats<span class="sc">}</span><span class="ss"> runs"</span>)</span>
+<span id="cb18-29"><a href="#cb18-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-30"><a href="#cb18-30" aria-hidden="true" tabindex="-1"></a><span class="co"># Compute statistics</span></span>
+<span id="cb18-31"><a href="#cb18-31" aria-hidden="true" tabindex="-1"></a>mean_result <span class="op">=</span> np.mean(results)</span>
+<span id="cb18-32"><a href="#cb18-32" aria-hidden="true" tabindex="-1"></a>std_result <span class="op">=</span> np.std(results)</span>
+<span id="cb18-33"><a href="#cb18-33" aria-hidden="true" tabindex="-1"></a>min_result <span class="op">=</span> np.<span class="bu">min</span>(results)</span>
+<span id="cb18-34"><a href="#cb18-34" aria-hidden="true" tabindex="-1"></a>max_result <span class="op">=</span> np.<span class="bu">max</span>(results)</span>
+<span id="cb18-35"><a href="#cb18-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-36"><a href="#cb18-36" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="ch">\n</span><span class="ss">Results over </span><span class="sc">{</span>n_repeats<span class="sc">}</span><span class="ss"> runs:"</span>)</span>
+<span id="cb18-37"><a href="#cb18-37" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"  Mean of best values: </span><span class="sc">{</span>mean_result<span class="sc">:.6f}</span><span class="ss">"</span>)</span>
+<span id="cb18-38"><a href="#cb18-38" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"  Std of best values:  </span><span class="sc">{</span>std_result<span class="sc">:.6f}</span><span class="ss">"</span>)</span>
+<span id="cb18-39"><a href="#cb18-39" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"  Min of best values:  </span><span class="sc">{</span>min_result<span class="sc">:.6f}</span><span class="ss">"</span>)</span>
+<span id="cb18-40"><a href="#cb18-40" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"  Max of best values:  </span><span class="sc">{</span>max_result<span class="sc">:.6f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
+<section id="comparison-spotoptim-vs-spotpython" class="level2" data-number="5.3">
+<h2 data-number="5.3" class="anchored" data-anchor-id="comparison-spotoptim-vs-spotpython"><span class="header-section-number">5.3</span> Comparison: SpotOptim vs SpotPython</h2>
+<p>The <code>SpotOptim</code> package provides a scipy-compatible interface for Bayesian optimization with the following key features:</p>
+<ol type="1">
+<li><strong>Scipy-compatible API</strong>: Returns <code>OptimizeResult</code> objects that work seamlessly with scipy’s optimization ecosystem</li>
+<li><strong>Custom Surrogates</strong>: Supports any sklearn-compatible surrogate model (as demonstrated with GaussianProcessRegressor)</li>
+<li><strong>Flexible Interface</strong>: Simplified parameter specification with bounds, n_initial, and max_iter</li>
+<li><strong>Analytical Test Functions</strong>: Built-in test functions (rosenbrock, ackley, michalewicz) for benchmarking</li>
+</ol>
+<p>The main differences from spotpython are:</p>
+<ul>
+<li><strong>SpotOptim</strong>: Uses <code>bounds</code>, <code>n_initial</code>, <code>max_iter</code> parameters with scipy-style interface</li>
+<li><strong>SpotPython</strong>: Uses <code>fun_control</code>, <code>design_control</code>, <code>surrogate_control</code> with more complex configuration</li>
+</ul>
+<p>Both packages support custom surrogates and provide powerful Bayesian optimization capabilities.</p>
+</section>
+<section id="summary" class="level2" data-number="5.4">
+<h2 data-number="5.4" class="anchored" data-anchor-id="summary"><span class="header-section-number">5.4</span> Summary</h2>
+<p>This notebook demonstrated how to:</p>
+<ol type="1">
+<li>Use <code>SpotOptim</code> with sklearn’s Gaussian Process Regressor (Matern kernel) as a surrogate</li>
+<li>Optimize 6D Rosenbrock function with 100 evaluations</li>
+<li>Optimize 10D Michalewicz function with 300 evaluations</li>
+<li>Visualize optimization progress</li>
+<li>Perform multiple independent runs for statistical analysis</li>
+</ol>
+<p>The results show that <code>SpotOptim</code> with sklearn surrogates provides effective Bayesian optimization for challenging benchmark functions.</p>
+</section>
+<section id="jupyter-notebook" class="level2" data-number="5.5">
+<h2 data-number="5.5" class="anchored" data-anchor-id="jupyter-notebook"><span class="header-section-number">5.5</span> Jupyter Notebook</h2>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li>The Jupyter-Notebook of this chapter is available on GitHub in the <a href="https://github.com/sequential-parameter-optimization/spotoptim-cookbook/blob/main/019_spotoptim_sk_matern.ipynb">Sequential Parameter Optimization Cookbook Repository</a></li>
+</ul>
+</div>
+</div>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+<nav class="page-navigation" aria-label="Page">
+  <div class="nav-page nav-page-previous">
+      <a href="./awwe_optimization.html" class="pagination-link" aria-label="Optimizing the Aircraft Wing Weight Example">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Optimizing the Aircraft Wing Weight Example</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./success_rate.html" class="pagination-link" aria-label="Success Rate Tracking in SpotOptim">
+        <span class="nav-page-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Success Rate Tracking in SpotOptim</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>Copyright 2026, T. Bartz-Beielstein</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+      <ul class="footer-items list-unstyled">
+    <li class="nav-item compact">
+    <a class="nav-link active" href="https://github.com/sequential-parameter-optimization/spotoptim-cookbook" aria-current="page">
+      <i class="bi bi-github" role="img">
+</i> 
+    </a>
+  </li>  
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://x.com/bartzbeielstein">
+      <i class="bi bi-twitter" role="img">
+</i> 
+    </a>
+  </li>  
+</ul>
+    </div>
+  </div>
+</footer>
+
+
+
+
+</body></html>
